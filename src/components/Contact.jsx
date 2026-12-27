@@ -1,341 +1,404 @@
-import { useState, useRef, useEffect } from 'react';
-import confetti from 'canvas-confetti';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useState } from 'react';
+import { motion } from 'motion/react';
+import {
+  Check,
+  Copy,
+  ExternalLink,
+  Mail,
+  MapPin,
+  Phone,
+  Send,
+  Sparkles,
+  Terminal,
+} from 'lucide-react';
 import { personalData } from '../data/portfolioData';
-import { Mail, Phone, MapPin, Copy, Check, Send, Sparkles, Terminal, ExternalLink } from 'lucide-react';
 import { GithubIcon, LinkedinIcon } from './SocialIcons';
+import { SectionHeading } from './ui/section-heading';
+import { SpotlightCard } from './ui/spotlight-card';
+import { MagneticButton } from './ui/magnetic-button';
 
-gsap.registerPlugin(ScrollTrigger);
+const INITIAL_FORM = { name: '', email: '', subject: '', message: '' };
 
 export function Contact() {
-  const [copiedEmail, setCopiedEmail] = useState(false);
-  const [copiedPhone, setCopiedPhone] = useState(false);
-  const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
-  const [formSubmitted, setFormSubmitted] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [copiedField, setCopiedField] = useState(null);
+  const [formData, setFormData] = useState(INITIAL_FORM);
+  const [errors, setErrors] = useState({});
+  const [statusMessage, setStatusMessage] = useState('');
 
-  const sectionRef = useRef();
-  const headerRef = useRef();
-  const leftColRef = useRef();
-  const formCardRef = useRef();
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      // 1. Header reveal
-      gsap.from(headerRef.current, {
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: 'top 80%',
-        },
-        opacity: 0,
-        y: 40,
-        duration: 0.9,
-        ease: 'power3.out'
-      });
-
-      // 2. Left column channels reveal
-      gsap.from(leftColRef.current, {
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: 'top 75%',
-        },
-        opacity: 0,
-        x: -40,
-        duration: 0.85,
-        ease: 'power3.out'
-      });
-
-      // 3. Right column form card reveal
-      gsap.from(formCardRef.current, {
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: 'top 75%',
-        },
-        opacity: 0,
-        x: 40,
-        duration: 0.85,
-        ease: 'power3.out'
-      });
-    }, sectionRef);
-
-    return () => ctx.revert();
-  }, []);
-
-  const handleCopyEmail = () => {
-    navigator.clipboard.writeText(personalData.email);
-    setCopiedEmail(true);
-    setTimeout(() => setCopiedEmail(false), 2000);
+  const handleCopy = async (value, field) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedField(field);
+      window.setTimeout(() => setCopiedField(null), 2000);
+    } catch {
+      setStatusMessage(`Could not access clipboard. Copy manually: ${value}`);
+    }
   };
 
-  const handleCopyPhone = () => {
-    navigator.clipboard.writeText(personalData.phone);
-    setCopiedPhone(true);
-    setTimeout(() => setCopiedPhone(false), 2000);
+  const validate = () => {
+    const next = {};
+    if (formData.name.trim().length < 2) {
+      next.name = 'Please enter your name.';
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+      next.email = 'Please enter a valid email address.';
+    }
+    if (formData.message.trim().length < 10) {
+      next.message = 'Please write at least 10 characters about your inquiry.';
+    }
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
+  const buildDraftText = () => {
+    const subj = formData.subject.trim() || `Portfolio Inquiry from ${formData.name.trim()}`;
+    const body = [
+      `Name: ${formData.name.trim()}`,
+      `Email: ${formData.email.trim()}`,
+      '',
+      formData.message.trim(),
+    ].join('\n');
+    return { subj, body };
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    setLoading(true);
+    if (!validate()) return;
 
-    setTimeout(() => {
-      setLoading(false);
-      setFormSubmitted(true);
-      confetti({
-        particleCount: 80,
-        spread: 60,
-        origin: { y: 0.8 }
-      });
-    }, 800);
+    const { subj, body } = buildDraftText();
+    const mailtoUrl = `mailto:${personalData.email}?subject=${encodeURIComponent(
+      subj
+    )}&body=${encodeURIComponent(body)}`;
+
+    // Honest delivery without a fake server endpoint: opens the user's mail app with the validated draft
+    window.location.href = mailtoUrl;
+    setStatusMessage(
+      `Opening your email app with a pre-filled draft to ${personalData.email}. Prefer webmail? Click "Copy Draft" below.`
+    );
+  };
+
+  const handleCopyDraft = async () => {
+    if (!validate()) return;
+    const { subj, body } = buildDraftText();
+    const fullText = `To: ${personalData.email}\nSubject: ${subj}\n\n${body}`;
+    await handleCopy(fullText, 'draft');
+    setStatusMessage('Message draft copied! Paste it into your preferred email client.');
   };
 
   return (
-    <section id="contact" ref={sectionRef} className="py-24 relative overflow-hidden">
-      {/* Background radial gradient */}
-      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-gradient-to-t from-cyan-500/10 via-purple-600/10 to-transparent blur-[160px] pointer-events-none" />
-
+    <section id="contact" className="py-24 sm:py-28 relative">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        
-        {/* Section Header */}
-        <div ref={headerRef} className="text-center max-w-3xl mx-auto mb-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950/40 border border-cyan-500/30 text-cyan-400 text-xs font-mono uppercase tracking-wider mb-4">
-            <Terminal className="w-3.5 h-3.5" />
-            <span>06 // Connect & Collaborate</span>
-          </div>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-4">
-            Have an Idea? <span className="gradient-text">Let's Build Something Intelligent.</span>
-          </h2>
-          <p className="text-slate-300 text-base">
-            Open for AI curriculum consulting, institutional teacher training workshops, front-end web engineering, and keynote sessions.
-          </p>
-        </div>
+        <SectionHeading
+          eyebrow="06 // Contact"
+          icon={Terminal}
+          title="Have an Idea?"
+          highlight="Let's Build Something Intelligent."
+          description={personalData.availability}
+          align="center"
+          className="mb-14"
+        />
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          
-          {/* Left Column: Direct Contact & Metadata */}
-          <div ref={leftColRef} className="lg:col-span-5 flex flex-col gap-6">
-            
-            {/* Quick Contact Card */}
-            <div className="glass-panel p-6 sm:p-8 rounded-2xl border border-white/10 shadow-xl">
-              <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-cyan-400" />
-                <span>Direct Contact Channels</span>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left Column: Verified Channels */}
+          <motion.div
+            initial={{ opacity: 0.9, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.01 }}
+            transition={{ duration: 0.32 }}
+            className="lg:col-span-5 flex flex-col gap-5"
+          >
+            <SpotlightCard glass className="p-6 sm:p-7">
+              <h3 className="text-lg font-bold text-white flex items-center gap-2 mb-5">
+                <Sparkles className="w-4 h-4 text-cyan-400" />
+                <span>Direct Channels</span>
               </h3>
 
-              <div className="space-y-4">
-                {/* Email Item */}
-                <div className="p-4 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
-                      <Mail className="w-5 h-5" />
+              <div className="space-y-3.5">
+                {/* Email */}
+                <div className="rounded-xl border border-white/8 bg-white/[0.03] p-4 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-lg bg-cyan-500/12 border border-cyan-400/25 flex items-center justify-center text-cyan-300 shrink-0">
+                      <Mail className="w-4 h-4" />
                     </div>
-                    <div>
-                      <div className="text-[11px] font-mono text-slate-400 uppercase">Primary Email</div>
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                        Email
+                      </div>
                       <a
-                        href={`mailto:${personalData.email}`}
-                        className="text-sm font-mono text-white hover:text-cyan-400 transition-colors"
+                        href={personalData.links.email}
+                        className="text-xs sm:text-sm font-mono text-white hover:text-cyan-300 transition-colors truncate block"
                       >
                         {personalData.email}
                       </a>
                     </div>
                   </div>
                   <button
-                    onClick={handleCopyEmail}
-                    className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-colors cursor-pointer"
-                    title="Copy Email"
+                    type="button"
+                    onClick={() => handleCopy(personalData.email, 'email')}
+                    aria-label="Copy email address"
+                    className="p-2 rounded-lg border border-white/10 bg-white/[0.04] hover:bg-white/10 text-slate-300 hover:text-white transition-colors shrink-0 cursor-pointer"
                   >
-                    {copiedEmail ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                    {copiedField === 'email' ? (
+                      <Check className="w-4 h-4 text-emerald-400" />
+                    ) : (
+                      <Copy className="w-4 h-4" />
+                    )}
                   </button>
                 </div>
 
-                {/* Phone Item */}
-                <div className="p-4 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
-                      <Phone className="w-5 h-5" />
+                {/* Phone */}
+                <div className="rounded-xl border border-white/8 bg-white/[0.03] p-4 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-lg bg-violet-500/12 border border-violet-400/25 flex items-center justify-center text-violet-300 shrink-0">
+                      <Phone className="w-4 h-4" />
                     </div>
-                    <div>
-                      <div className="text-[11px] font-mono text-slate-400 uppercase">Direct Phone</div>
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                        Phone
+                      </div>
                       <a
-                        href={`tel:${personalData.phone}`}
-                        className="text-sm font-mono text-white hover:text-purple-400 transition-colors"
+                        href={`tel:${personalData.phone.replace(/\s+/g, '')}`}
+                        className="text-xs sm:text-sm font-mono text-white hover:text-violet-300 transition-colors"
                       >
                         {personalData.phone}
                       </a>
                     </div>
                   </div>
                   <button
-                    onClick={handleCopyPhone}
-                    className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-colors cursor-pointer"
-                    title="Copy Phone Number"
+                    type="button"
+                    onClick={() => handleCopy(personalData.phone, 'phone')}
+                    aria-label="Copy phone number"
+                    className="p-2 rounded-lg border border-white/10 bg-white/[0.04] hover:bg-white/10 text-slate-300 hover:text-white transition-colors shrink-0 cursor-pointer"
                   >
-                    {copiedPhone ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                    {copiedField === 'phone' ? (
+                      <Check className="w-4 h-4 text-emerald-400" />
+                    ) : (
+                      <Copy className="w-4 h-4" />
+                    )}
                   </button>
                 </div>
 
-                {/* Location Item */}
-                <div className="p-4 rounded-xl bg-white/5 border border-white/5 flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-                    <MapPin className="w-5 h-5" />
+                {/* Location */}
+                <div className="rounded-xl border border-white/8 bg-white/[0.03] p-4 flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-emerald-500/12 border border-emerald-400/25 flex items-center justify-center text-emerald-300 shrink-0">
+                    <MapPin className="w-4 h-4" />
                   </div>
                   <div>
-                    <div className="text-[11px] font-mono text-slate-400 uppercase">Base Location</div>
-                    <div className="text-sm font-mono text-white">Bareilly,India</div>
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                      Location
+                    </div>
+                    <div className="text-xs sm:text-sm font-mono text-white">
+                      {personalData.location}
+                    </div>
                   </div>
                 </div>
               </div>
 
-              {/* Social Profiles */}
-              <div className="mt-8 pt-6 border-t border-white/10">
-                <div className="text-xs font-mono uppercase tracking-wider text-slate-400 mb-3">
-                  Professional Profiles
+              {/* Verified Social Profiles */}
+              <div className="mt-6 pt-5 border-t border-white/10">
+                <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-3">
+                  Profiles
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="grid grid-cols-2 gap-3">
                   <a
-                    href="https://www.linkedin.com/in/jordanashu"
+                    href={personalData.links.linkedin}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex-1 py-2.5 px-3 rounded-xl bg-white/5 hover:bg-cyan-500/20 border border-white/10 hover:border-cyan-500/40 text-xs font-mono text-slate-200 hover:text-cyan-300 flex items-center justify-center gap-2 transition-all"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] hover:border-cyan-400/45 hover:bg-cyan-500/10 py-2.5 text-xs font-mono text-slate-200 hover:text-cyan-200 transition-colors"
                   >
                     <LinkedinIcon className="w-4 h-4" />
                     <span>LinkedIn</span>
+                    <ExternalLink className="w-3 h-3 opacity-60" />
                   </a>
                   <a
-                    href="https://github.com"
+                    href={personalData.links.github}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex-1 py-2.5 px-3 rounded-xl bg-white/5 hover:bg-purple-500/20 border border-white/10 hover:border-purple-500/40 text-xs font-mono text-slate-200 hover:text-purple-300 flex items-center justify-center gap-2 transition-all"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] hover:border-violet-400/45 hover:bg-violet-500/10 py-2.5 text-xs font-mono text-slate-200 hover:text-violet-200 transition-colors"
                   >
                     <GithubIcon className="w-4 h-4" />
                     <span>GitHub</span>
+                    <ExternalLink className="w-3 h-3 opacity-60" />
                   </a>
                 </div>
               </div>
-            </div>
+            </SpotlightCard>
 
-            {/* Availability Box */}
-            <div className="glass-panel p-5 rounded-2xl border border-cyan-500/30 flex items-center gap-3.5">
-              <span className="relative flex h-3 w-3 shrink-0">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-cyan-500"></span>
+            <SpotlightCard className="p-5 flex items-start gap-3 border-cyan-400/25">
+              <span className="relative flex h-2.5 w-2.5 mt-1 shrink-0">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400" />
               </span>
-              <p className="text-xs text-slate-300 font-mono">
-                Currently open for Q4 2026 AI guest lectures, curriculum design consultations, and full-stack contracts.
+              <p className="text-xs font-mono text-slate-300 leading-relaxed">
+                {personalData.status} — AI workshops, curriculum design, and full-stack collaborations.
               </p>
-            </div>
-          </div>
+            </SpotlightCard>
+          </motion.div>
 
-          {/* Right Column: Interactive Contact Form */}
-          <div ref={formCardRef} className="lg:col-span-7">
-            <div className="glass-panel p-6 sm:p-8 rounded-2xl border border-white/10 shadow-2xl relative">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-bold text-white">Send Direct Dispatch</h3>
-                <span className="text-[11px] font-mono text-slate-400 bg-white/5 px-2.5 py-1 rounded-md border border-white/5">
-                  TLS Encrypted
+          {/* Right Column: Validated Honest Email Composer */}
+          <motion.div
+            initial={{ opacity: 0.9, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.01 }}
+            transition={{ duration: 0.32 }}
+            className="lg:col-span-7"
+          >
+            <SpotlightCard glass beam className="p-6 sm:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
+                <h3 className="text-xl font-bold text-white">Compose a Message</h3>
+                <span className="text-[10px] font-mono uppercase tracking-wider px-2.5 py-1 rounded-md border border-white/10 bg-white/[0.04] text-slate-300">
+                  Opens Your Email App
                 </span>
               </div>
 
-              {formSubmitted ? (
-                <div className="py-12 text-center flex flex-col items-center animate-in zoom-in-95 duration-300">
-                  <div className="w-16 h-16 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 mb-4">
-                    <Check className="w-8 h-8" />
-                  </div>
-                  <h4 className="text-xl font-bold text-white mb-2">Message Dispatched!</h4>
-                  <p className="text-sm text-slate-300 max-w-sm mb-6">
-                    Thank you, {formData.name || 'Visitor'}. Your note has been queued. Ashutosh will respond to your email promptly.
-                  </p>
-                  <button
-                    onClick={() => {
-                      setFormSubmitted(false);
-                      setFormData({ name: '', email: '', subject: '', message: '' });
-                    }}
-                    className="px-5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono text-slate-300 hover:text-white cursor-pointer"
-                  >
-                    Send Another Note
-                  </button>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-1.5">
-                        Your Name *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={formData.name}
-                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        placeholder="e.g. ashu singh"
-                        className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-cyan-400 transition-colors"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-1.5">
-                        Email Address *
-                      </label>
-                      <input
-                        type="email"
-                        required
-                        value={formData.email}
-                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                        placeholder="e.g. abc@gmail.com"
-                        className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-cyan-400 transition-colors"
-                      />
-                    </div>
-                  </div>
-
+              <form onSubmit={handleSubmit} noValidate className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-1.5">
-                      Subject
+                    <label
+                      htmlFor="contact-name"
+                      className="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1.5"
+                    >
+                      Your Name *
                     </label>
                     <input
+                      id="contact-name"
+                      name="name"
                       type="text"
-                      value={formData.subject}
-                      onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                      placeholder="e.g. AI Curriculum Workshop / Web Project Inquiry"
-                      className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-cyan-400 transition-colors"
+                      required
+                      autoComplete="name"
+                      value={formData.name}
+                      onChange={(e) => {
+                        setFormData({ ...formData, name: e.target.value });
+                        if (errors.name) setErrors({ ...errors, name: '' });
+                      }}
+                      aria-invalid={Boolean(errors.name)}
+                      placeholder="Your full name"
+                      className="w-full px-4 py-3 rounded-xl bg-[#080B14]/80 border border-white/10 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none transition-colors"
                     />
+                    {errors.name && (
+                      <p className="mt-1 text-xs text-rose-400 font-mono">{errors.name}</p>
+                    )}
                   </div>
 
                   <div>
-                    <label className="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-1.5">
-                      Message Details *
+                    <label
+                      htmlFor="contact-email"
+                      className="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1.5"
+                    >
+                      Email Address *
                     </label>
-                    <textarea
+                    <input
+                      id="contact-email"
+                      name="email"
+                      type="email"
                       required
-                      rows={5}
-                      value={formData.message}
-                      onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                      placeholder="Describe your initiative, expected timeline, or student workshop goals..."
-                      className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-cyan-400 transition-colors resize-none"
+                      autoComplete="email"
+                      value={formData.email}
+                      onChange={(e) => {
+                        setFormData({ ...formData, email: e.target.value });
+                        if (errors.email) setErrors({ ...errors, email: '' });
+                      }}
+                      aria-invalid={Boolean(errors.email)}
+                      placeholder="you@example.com"
+                      className="w-full px-4 py-3 rounded-xl bg-[#080B14]/80 border border-white/10 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none transition-colors"
                     />
+                    {errors.email && (
+                      <p className="mt-1 text-xs text-rose-400 font-mono">{errors.email}</p>
+                    )}
                   </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="contact-subject"
+                    className="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1.5"
+                  >
+                    Subject
+                  </label>
+                  <input
+                    id="contact-subject"
+                    name="subject"
+                    type="text"
+                    value={formData.subject}
+                    onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                    placeholder="AI Workshop / Curriculum Consulting / Web Project"
+                    className="w-full px-4 py-3 rounded-xl bg-[#080B14]/80 border border-white/10 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none transition-colors"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="contact-message"
+                    className="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1.5"
+                  >
+                    Message *
+                  </label>
+                  <textarea
+                    id="contact-message"
+                    name="message"
+                    rows={5}
+                    required
+                    value={formData.message}
+                    onChange={(e) => {
+                      setFormData({ ...formData, message: e.target.value });
+                      if (errors.message) setErrors({ ...errors, message: '' });
+                    }}
+                    aria-invalid={Boolean(errors.message)}
+                    placeholder="Share your goals, timeline, or workshop requirements..."
+                    className="w-full px-4 py-3 rounded-xl bg-[#080B14]/80 border border-white/10 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none transition-colors resize-none"
+                  />
+                  {errors.message && (
+                    <p className="mt-1 text-xs text-rose-400 font-mono">{errors.message}</p>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <MagneticButton className="flex-1 min-w-[200px]">
+                    <button
+                      type="submit"
+                      className="btn-sheen w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 via-blue-500 to-violet-500 px-6 py-3.5 text-sm font-semibold text-slate-950 shadow-[0_12px_34px_-10px_rgba(34,211,238,0.5)] cursor-pointer hover:brightness-105 transition-all"
+                    >
+                      <Send className="w-4 h-4" />
+                      <span>Open in Email App</span>
+                    </button>
+                  </MagneticButton>
 
                   <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-600 text-black font-bold text-sm tracking-wide shadow-lg shadow-cyan-500/25 hover:shadow-cyan-400/40 hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                    type="button"
+                    onClick={handleCopyDraft}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/10 px-5 py-3.5 text-xs font-mono text-slate-200 hover:text-white transition-colors cursor-pointer"
                   >
-                    {loading ? (
-                      <span className="animate-pulse">Transmitting Dispatch...</span>
+                    {copiedField === 'draft' ? (
+                      <>
+                        <Check className="w-4 h-4 text-emerald-400" />
+                        <span>Draft Copied</span>
+                      </>
                     ) : (
                       <>
-                        <span>Transmit Message</span>
-                        <Send className="w-4 h-4 text-black" />
+                        <Copy className="w-4 h-4" />
+                        <span>Copy Draft</span>
                       </>
                     )}
                   </button>
-                  <p className="text-[11px] text-center text-slate-500 font-mono mt-2">
-                    Direct delivery to ashutosh91528@hotmail.com
+                </div>
+
+                {statusMessage ? (
+                  <p
+                    role="status"
+                    aria-live="polite"
+                    className="rounded-xl border border-cyan-400/25 bg-cyan-950/25 px-4 py-3 text-xs font-mono text-cyan-200 leading-relaxed"
+                  >
+                    {statusMessage}
                   </p>
-                </form>
-              )}
-            </div>
-          </div>
-
+                ) : (
+                  <p className="text-[11px] font-mono text-slate-500 text-center">
+                    No third-party data storage — drafts route directly to {personalData.email}.
+                  </p>
+                )}
+              </form>
+            </SpotlightCard>
+          </motion.div>
         </div>
-
       </div>
     </section>
   );

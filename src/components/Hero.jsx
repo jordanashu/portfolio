@@ -1,304 +1,324 @@
-import { useRef, useEffect } from 'react';
-import gsap from 'gsap';
-import { HeroScene } from './HeroScene';
-import { LazyImage } from './LazyImage';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { createScope, createTimeline, animate, stagger } from 'animejs';
+import { useLenis } from 'lenis/react';
+import {
+  ArrowDown,
+  ArrowRight,
+  Bot,
+  Code2,
+  Cpu,
+  Mail,
+  ShieldCheck,
+  Sparkles,
+  Terminal,
+} from 'lucide-react';
 import { personalData } from '../data/portfolioData';
-import { ArrowDown, Sparkles, Terminal, Mail, Phone, ExternalLink, ShieldCheck, Cpu } from 'lucide-react';
+import { useMediaQuery, useReducedMotion } from '../hooks/useMediaQuery';
+import { LazyImage } from './LazyImage';
+import { GithubIcon, LinkedinIcon } from './SocialIcons';
+import { MagneticButton } from './ui/magnetic-button';
+import { Badge } from './ui/badge';
 
-export function Hero({ isMobile }) {
-  const heroRef = useRef();
-  const headlineRef = useRef();
-  const subtextRef = useRef();
-  const ctaRef = useRef();
-  const badgesRef = useRef();
-  const statsContainerRef = useRef();
-  const canvasContainerRef = useRef();
-  const profileImageRef = useRef();
+const HeroScene = lazy(() => import('./HeroScene'));
 
+const FLOATING_BADGES = [
+  { label: 'AI & GenAI', icon: Sparkles, pos: 'top-6 left-2 sm:left-4', color: 'text-cyan-300 border-cyan-400/30' },
+  { label: 'Python', icon: Terminal, pos: 'top-16 right-0 sm:right-2', color: 'text-blue-300 border-blue-400/30' },
+  { label: 'React', icon: Code2, pos: 'bottom-28 -left-1 sm:left-0', color: 'text-cyan-200 border-cyan-400/25' },
+  { label: 'ML / Agents', icon: Bot, pos: 'bottom-14 right-2 sm:right-4', color: 'text-violet-300 border-violet-400/30' },
+  { label: 'Full Stack', icon: Cpu, pos: 'top-1/2 -left-2 hidden sm:flex', color: 'text-blue-200 border-blue-400/25' },
+];
+
+export function Hero({ ready = true }) {
+  const heroRootRef = useRef(null);
+  const portraitWrapRef = useRef(null);
+  const [roleIndex, setRoleIndex] = useState(0);
+  const isMobile = useMediaQuery('(max-width: 768px)');
+  const prefersReduced = useReducedMotion();
+  const lenis = useLenis();
+
+  // Cycle rotating roles smoothly (owned by Motion AnimatePresence)
   useEffect(() => {
-    const ctx = gsap.context(() => {
-      // 1. Initial Page-load Entrance Timeline
-      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+    if (prefersReduced) return;
+    const interval = window.setInterval(() => {
+      setRoleIndex((prev) => (prev + 1) % personalData.rotatingRoles.length);
+    }, 2800);
+    return () => window.clearInterval(interval);
+  }, [prefersReduced]);
 
-      // Badges entrance
-      tl.from(badgesRef.current, {
-        opacity: 0,
-        y: 20,
-        duration: 0.8,
-        delay: 0.2
-      })
-      // 2. High-Impact Text Masking Reveal: lines/words slide up from behind overflow-hidden clip masks
-      .from('.hero-mask-line', {
-        yPercent: 120,
-        rotateX: -25,
-        opacity: 0,
-        stagger: 0.14,
-        duration: 1.15,
-        ease: 'power4.out',
-      }, '-=0.5')
-      // Supporting subtext masking reveal
-      .from('.hero-subtext-mask', {
-        yPercent: 100,
-        opacity: 0,
-        duration: 0.9,
-        ease: 'power3.out',
-      }, '-=0.6')
-      // Stats counters stagger
-      .from('.stat-box', {
-        opacity: 0,
-        y: 20,
-        stagger: 0.08,
-        duration: 0.7
-      }, '-=0.5')
-      // CTA action buttons
-      .from(ctaRef.current, {
-        opacity: 0,
-        y: 20,
-        duration: 0.8,
-      }, '-=0.4')
-      // 3D Canvas container
-      .from(canvasContainerRef.current, {
-        opacity: 0,
-        scale: 0.9,
-        duration: 1.2,
-      }, '-=0.8')
-      // Foreground photograph
-      .from(profileImageRef.current, {
-        opacity: 0,
-        y: 35,
-        scale: 0.95,
-        duration: 1.0,
-        ease: 'power3.out'
-      }, '-=0.9');
+  // Anime.js v5 owns the hero typographic entrance timeline & floating orbital chips
+  useEffect(() => {
+    if (!ready || prefersReduced || !heroRootRef.current) return;
 
-    }, heroRef);
+    const scope = createScope({ root: heroRootRef.current }).add(() => {
+      createTimeline()
+        .add('.anime-hero-line', {
+          y: [36, 0],
+          opacity: [0, 1],
+          duration: 720,
+          delay: stagger(95),
+          ease: 'outExpo',
+        })
+        .add(
+          '.anime-hero-fade',
+          {
+            y: [18, 0],
+            opacity: [0, 1],
+            duration: 580,
+            delay: stagger(70),
+            ease: 'outCubic',
+          },
+          '-=420'
+        );
 
-    return () => ctx.revert();
-  }, []);
-
-  // Parallax tilt on profile image on mouse move
-  const handleMouseMove = (e) => {
-    if (isMobile || !profileImageRef.current) return;
-    const rect = canvasContainerRef.current.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width - 0.5;
-    const y = (e.clientY - rect.top) / rect.height - 0.5;
-
-    gsap.to(profileImageRef.current, {
-      x: x * 15,
-      y: y * 15,
-      rotateY: x * 8,
-      rotateX: -y * 8,
-      duration: 0.5,
-      ease: 'power2.out',
+      animate('.anime-float-chip', {
+        y: [-6, 6],
+        duration: 2800,
+        delay: stagger(320),
+        alternate: true,
+        loop: true,
+        ease: 'inOutSine',
+      });
     });
+
+    return () => scope.revert();
+  }, [ready, prefersReduced]);
+
+  // Lightweight GPU tilt on portrait container (desktop only)
+  const handleStageMove = (e) => {
+    if (isMobile || prefersReduced || e.pointerType === 'touch' || !portraitWrapRef.current) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    portraitWrapRef.current.style.transform = `perspective(900px) translate3d(${nx * 14}px, ${ny * 10}px, 0) rotateY(${nx * 6}deg) rotateX(${-ny * 5}deg)`;
   };
 
-  const handleMouseLeave = () => {
-    if (!profileImageRef.current) return;
-    gsap.to(profileImageRef.current, {
-      x: 0,
-      y: 0,
-      rotateY: 0,
-      rotateX: 0,
-      duration: 0.7,
-      ease: 'power2.out',
-    });
+  const handleStageLeave = () => {
+    if (!portraitWrapRef.current) return;
+    portraitWrapRef.current.style.transform = 'perspective(900px) translate3d(0,0,0) rotateY(0deg) rotateX(0deg)';
+  };
+
+  const scrollToSection = (e, id) => {
+    e.preventDefault();
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (lenis) {
+      lenis.scrollTo(el, { offset: -72, duration: 1.05 });
+    } else {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
   };
 
   return (
     <section
       id="hero"
-      ref={heroRef}
-      className="relative min-h-screen w-full flex items-center justify-center pt-24 pb-16 overflow-hidden"
+      ref={heroRootRef}
+      className="relative min-h-screen w-full flex items-center pt-24 pb-14 lg:pt-28 lg:pb-16 overflow-x-clip"
     >
-      {/* Background radial gradient glow */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[750px] h-[600px] bg-gradient-to-tr from-cyan-500/10 via-purple-600/15 to-blue-500/10 rounded-full blur-[150px] pointer-events-none" />
-
-      {/* Grid Pattern overlay */}
-      <div 
-        className="absolute inset-0 opacity-[0.03] pointer-events-none"
-        style={{
-          backgroundImage: `linear-gradient(#ffffff 1px, transparent 1px), linear-gradient(to right, #ffffff 1px, transparent 1px)`,
-          backgroundSize: '40px 40px'
-        }}
-      />
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          
-          {/* Left Column: Editorial & Impact Typography with Text Masking */}
-          <div className="lg:col-span-7 flex flex-col justify-center text-left">
-            
-            {/* Status & Credential Pills */}
-            <div ref={badgesRef} className="flex flex-wrap items-center gap-2 mb-6">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-cyan-950/60 border border-cyan-500/30 text-cyan-300 text-xs font-mono">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+          {/* LEFT COLUMN: Identity, Headline, Rotating Roles, CTAs */}
+          <div className="lg:col-span-7 flex flex-col items-start">
+            {/* Status Badges */}
+            <div className="anime-hero-fade flex flex-wrap items-center gap-2 mb-5">
+              <Badge variant="cyan">
                 <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-500"></span>
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-400" />
                 </span>
                 <span>{personalData.status}</span>
-              </div>
-
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-950/40 border border-purple-500/30 text-purple-300 text-xs font-mono">
-                <ShieldCheck className="w-3.5 h-3.5 text-purple-400" />
+              </Badge>
+              <Badge variant="violet">
+                <ShieldCheck className="w-3.5 h-3.5 text-violet-300" />
                 <span>Google Certified Educator</span>
-              </div>
-
-              <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800/60 border border-white/10 text-slate-300 text-xs font-mono">
-                <span>SMPS School, Chandausi</span>
-              </div>
+              </Badge>
             </div>
 
-            {/* Main Headline with Editorial Overflow-Hidden Text Masking */}
-            <h1
-              ref={headlineRef}
-              className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-extrabold tracking-tight text-white leading-[1.08] mb-6 select-none"
-            >
-              {/* Masked Line 1 */}
-              <span className="block overflow-hidden py-1">
-                <span className="hero-mask-line inline-block will-change-transform">
-                  Building the Future
-                </span>
+            {/* Name Eyebrow */}
+            <div className="anime-hero-fade flex items-center gap-3 mb-3">
+              <span className="h-[1px] w-8 bg-gradient-to-r from-cyan-400 to-blue-500" />
+              <span className="font-mono text-xs sm:text-sm uppercase tracking-[0.2em] text-cyan-200 font-semibold">
+                {personalData.name}
               </span>
+            </div>
 
-              {/* Masked Line 2 */}
-              <span className="block overflow-hidden py-1">
-                <span className="hero-mask-line inline-block will-change-transform">
-                  with{' '}
-                  <span className="gradient-text font-black drop-shadow-[0_0_25px_rgba(0,240,255,0.4)]">
-                    AI & Code.
-                  </span>
+            {/* Main Editorial Headline (Anime.js animated) */}
+            <h1 className="text-4xl sm:text-5xl xl:text-[4.25rem] font-bold tracking-tight text-white leading-[1.05] mb-5">
+              <span className="block overflow-hidden">
+                <span className="anime-hero-line inline-block">Building the Future</span>
+              </span>
+              <span className="block overflow-hidden">
+                <span className="anime-hero-line inline-block">
+                  with <span className="text-gradient-ai">AI &amp; Code.</span>
                 </span>
               </span>
             </h1>
 
-            {/* Supporting Text with Masking Reveal */}
-            <div className="overflow-hidden mb-8 max-w-2xl">
-              <p
-                ref={subtextRef}
-                className="hero-subtext-mask text-base sm:text-lg text-slate-300 leading-relaxed font-normal will-change-transform"
-              >
-                {personalData.subheadline}
-              </p>
+            {/* Dynamic Cycling Role Line (Motion AnimatePresence) */}
+            <div className="anime-hero-fade flex flex-wrap items-center gap-2.5 mb-5 text-base sm:text-lg font-mono">
+              <span className="text-slate-400">&gt;</span>
+              <div className="relative h-8 min-w-[230px] sm:min-w-[290px] overflow-hidden flex items-center">
+                <AnimatePresence mode="wait">
+                  <motion.span
+                    key={personalData.rotatingRoles[roleIndex]}
+                    initial={prefersReduced ? { opacity: 1 } : { y: 20, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    exit={prefersReduced ? { opacity: 0 } : { y: -20, opacity: 0 }}
+                    transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+                    className="inline-block text-gradient-violet font-semibold tracking-tight whitespace-nowrap"
+                  >
+                    {personalData.rotatingRoles[roleIndex]}
+                  </motion.span>
+                </AnimatePresence>
+              </div>
             </div>
 
-            {/* Interactive Stats Grid */}
-            <div ref={statsContainerRef} className="grid grid-cols-2 sm:grid-cols-6 gap-2 ">
-              {personalData.stats.slice(0, 4).map((stat, idx) => (
-                <div
-                  key={idx}
-                  className="stat-box glass-panel p-3.5 rounded-xl border border-white/5 hover:border-cyan-500/30 transition-all duration-300 group"
+            {/* Verified Subheadline */}
+            <p className="anime-hero-fade text-sm sm:text-base lg:text-lg text-slate-300/90 leading-relaxed max-w-2xl mb-8">
+              {personalData.subheadline}
+            </p>
+
+            {/* Primary & Secondary CTAs */}
+            <div className="anime-hero-fade flex flex-wrap items-center gap-3.5 mb-8">
+              <MagneticButton>
+                <a
+                  href="#projects"
+                  onClick={(e) => scrollToSection(e, 'projects')}
+                  className="btn-sheen inline-flex items-center gap-2.5 rounded-xl bg-gradient-to-r from-cyan-400 via-blue-500 to-violet-500 px-6 py-3.5 text-sm font-semibold text-slate-950 shadow-[0_12px_34px_-10px_rgba(34,211,238,0.55)] hover:shadow-[0_16px_42px_-8px_rgba(139,92,246,0.55)] transition-shadow"
                 >
-                  <div className="text-2xl sm:text-3xl font-extrabold font-mono text-cyan-400 group-hover:scale-105 transition-transform duration-200">
-                    {stat.value}
-                  </div>
-                  <div className="text-xs font-medium text-slate-200 mt-1">
-                    {stat.label}
-                  </div>
-                  <div className="text-[11px] text-slate-400 mt-0.5 line-clamp-1">
-                    {stat.description}
-                  </div>
-                </div>
-              ))}
+                  <span>Explore My Work</span>
+                  <ArrowRight className="w-4 h-4" />
+                </a>
+              </MagneticButton>
+
+              <MagneticButton>
+                <a
+                  href="#contact"
+                  onClick={(e) => scrollToSection(e, 'contact')}
+                  className="inline-flex items-center gap-2 rounded-xl border border-slate-400/20 bg-[#101625]/85 hover:border-cyan-400/45 hover:bg-[#151e34] px-6 py-3.5 text-sm font-medium text-slate-100 transition-colors"
+                >
+                  <Sparkles className="w-4 h-4 text-cyan-300" />
+                  <span>Let&apos;s Connect</span>
+                </a>
+              </MagneticButton>
             </div>
 
-            {/* Action Buttons */}
-            <div ref={ctaRef} className="flex flex-wrap items-center gap-4">
-              <a
-                href="#projects"
-                className="px-7 py-3.5 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 text-black font-semibold text-sm tracking-wide shadow-lg shadow-cyan-500/25 hover:shadow-cyan-400/40 hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 flex items-center gap-2 group cursor-pointer"
-              >
-                <span>Explore Featured Projects</span>
-                <Sparkles className="w-4 h-4 text-black group-hover:rotate-12 transition-transform duration-300" />
-              </a>
+            {/* Social Row & Quick Context */}
+            <div className="anime-hero-fade flex flex-wrap items-center gap-4 pt-6 border-t border-white/10 w-full max-w-xl">
+              <div className="flex items-center gap-2.5">
+                <a
+                  href={personalData.links.linkedin}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="LinkedIn Profile"
+                  className="p-2.5 rounded-xl border border-white/10 bg-white/[0.04] text-slate-300 hover:text-cyan-300 hover:border-cyan-400/40 transition-colors"
+                >
+                  <LinkedinIcon className="w-4 h-4" />
+                </a>
+                <a
+                  href={personalData.links.github}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="GitHub Profile"
+                  className="p-2.5 rounded-xl border border-white/10 bg-white/[0.04] text-slate-300 hover:text-violet-300 hover:border-violet-400/40 transition-colors"
+                >
+                  <GithubIcon className="w-4 h-4" />
+                </a>
+                <a
+                  href={personalData.links.email}
+                  aria-label="Send Email"
+                  className="p-2.5 rounded-xl border border-white/10 bg-white/[0.04] text-slate-300 hover:text-blue-300 hover:border-blue-400/40 transition-colors"
+                >
+                  <Mail className="w-4 h-4" />
+                </a>
+              </div>
 
-              <a
-                href="#contact"
-                className="px-6 py-3.5 rounded-xl bg-[#0e1628]/80 hover:bg-[#14203b] border border-white/10 hover:border-purple-500/40 text-slate-200 hover:text-white text-sm font-medium transition-all duration-300 flex items-center gap-2 group cursor-pointer"
-              >
-                <Terminal className="w-4 h-4 text-purple-400 group-hover:text-cyan-400 transition-colors" />
-                <span>Let's Connect</span>
-              </a>
+              <span className="h-5 w-[1px] bg-white/10 hidden sm:inline-block" />
 
-              <a
-                href={`mailto:${personalData.email}`}
-                className="p-3.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white transition-all duration-200"
-                title="Send Email"
-              >
-                <Mail className="w-4 h-4" />
-              </a>
+              <div className="text-xs font-mono text-slate-400 flex items-center gap-2">
+                <span className="text-cyan-300 font-semibold">3+ yrs</span>
+                <span>•</span>
+                <span>{personalData.currentOrg}</span>
+              </div>
             </div>
-
           </div>
 
-          {/* Right Column: 3D Holographic Scene Viewport with Foreground Profile Image */}
+          {/* RIGHT COLUMN: Portrait + Lazy Three.js AI Core + Floating Tech Chips */}
           <div
-            ref={canvasContainerRef}
-            onMouseMove={handleMouseMove}
-            onMouseLeave={handleMouseLeave}
-            className="lg:col-span-5 h-[480px] sm:h-[560px] lg:h-[640px] w-full relative flex items-center justify-center"
+            className="lg:col-span-5 relative h-[420px] sm:h-[500px] lg:h-[560px] w-full flex items-center justify-center"
+            onPointerMove={handleStageMove}
+            onPointerLeave={handleStageLeave}
           >
-            {/* 3D Scene Canvas in Background */}
-            <div className="w-full h-full absolute inset-0 z-10 rounded-3xl overflow-hidden pointer-events-auto">
-              <HeroScene isMobile={isMobile} />
-            </div>
-
-            {/* Ambient Cyan/Purple Halo behind foreground character */}
-            <div className="absolute inset-0 z-15 flex items-center justify-center pointer-events-none">
-              <div className="w-72 sm:w-88 h-72 sm:h-88 bg-gradient-to-tr from-cyan-500/20 via-blue-600/15 to-purple-600/25 rounded-full blur-3xl" />
-            </div>
-
-            {/* Foreground Real Photograph of Ashutosh */}
+            {/* Ambient radial spotlight behind portrait */}
             <div
-              ref={profileImageRef}
-              className="relative z-20 w-[290px] sm:w-[340px] lg:w-[900px] h-[90%] flex items-end justify-center pointer-events-none drop-shadow-[0_20px_40px_rgba(0,0,0,0.85)]"
+              className="absolute inset-4 rounded-full bg-gradient-to-tr from-blue-600/20 via-violet-600/18 to-cyan-400/18 blur-[72px] pointer-events-none"
+              aria-hidden="true"
+            />
+
+            {/* Lazy-loaded Three.js 3D AI Core */}
+            {!prefersReduced && (
+              <div className="absolute inset-0 z-10 pointer-events-auto opacity-90" aria-hidden="true">
+                <Suspense fallback={null}>
+                  <HeroScene isMobile={isMobile} />
+                </Suspense>
+              </div>
+            )}
+
+            {/* Real Portrait Cutout (optimized, transparent RGBA with seamless bottom alpha mask) */}
+            <div
+              ref={portraitWrapRef}
+              style={{
+                maskImage: 'linear-gradient(to bottom, #000 0%, #000 78%, transparent 100%)',
+                WebkitMaskImage: 'linear-gradient(to bottom, #000 0%, #000 78%, transparent 100%)',
+              }}
+              className="relative z-20 w-[290px] sm:w-[350px] lg:w-[400px] max-w-full h-[92%] flex items-end justify-center pointer-events-none transition-transform duration-300 ease-out will-change-transform"
             >
               <LazyImage
                 src="/profile.png"
-                alt="Ashutosh Kumar Singh"
-                className="w-full h-full object-contain object-bottom select-none filter contrast-105 brightness-105 drop-shadow-[0_10px_35px_rgba(0,240,255,0.25)]"
+                alt="Ashutosh Kumar Singh — AI Educator and Full Stack Developer"
+                loading="eager"
+                decoding="async"
+                fetchPriority="high"
+                className="w-full h-full object-contain object-bottom drop-shadow-[0_24px_45px_rgba(0,0,0,0.85)]"
               />
-
-              {/* Bottom gradient fade for seamless integration */}
-              <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-[#05070f] via-[#05070f]/70 to-transparent pointer-events-none" />
             </div>
 
-            {/* Futuristic HUD floating overlay tags */}
-            <div className="absolute top-2 right-4 z-30 hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#070d1d]/85 border border-cyan-500/30 text-[11px] font-mono text-cyan-300 backdrop-blur-md shadow-lg pointer-events-none">
-              <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
-              <span>AI</span>
-            </div>
+            {/* Floating Technology Chips (Anime.js vertical float loop) */}
+            {FLOATING_BADGES.map((chip) => {
+              const Icon = chip.icon;
+              return (
+                <div
+                  key={chip.label}
+                  className={`anime-float-chip absolute z-30 ${chip.pos} inline-flex items-center gap-1.5 rounded-full border bg-[#0b1120]/85 backdrop-blur-md px-3 py-1.5 text-[11px] font-mono shadow-[0_8px_28px_rgba(0,0,0,0.55)] pointer-events-none ${chip.color}`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{chip.label}</span>
+                </div>
+              );
+            })}
 
-            <div className="absolute bottom-2 left-4 z-30 hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#070d1d]/85 border border-purple-500/30 text-[11px] font-mono text-purple-300 backdrop-blur-md shadow-lg pointer-events-none">
-              <Terminal className="w-3.5 h-3.5 text-purple-400" />
-              <span>ASHUTOSH :: AI_EDUCATOR</span>
+            {/* Minimal Bottom Terminal Tag */}
+            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 inline-flex items-center gap-2 rounded-full border border-white/12 bg-[#0b1120]/90 backdrop-blur-md px-3.5 py-1 text-[10px] font-mono tracking-widest uppercase text-slate-300 whitespace-nowrap">
+              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
+              <span>ASHU.DEV :: AI_EDUCATOR</span>
             </div>
           </div>
+        </div>
 
+        {/* Scroll Cue */}
+        <div className="mt-8 lg:mt-6 flex justify-center">
+          <a
+            href="#about"
+            onClick={(e) => scrollToSection(e, 'about')}
+            aria-label="Scroll to About section"
+            className="inline-flex flex-col items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.2em] text-slate-500 hover:text-cyan-300 transition-colors"
+          >
+            <span>Scroll</span>
+            <ArrowDown className="w-3.5 h-3.5 animate-bounce" />
+          </a>
         </div>
       </div>
-
-      {/* Animated scroll down indicator */}
-      <a
-        href="#experience"
-        onClick={(e) => {
-          e.preventDefault();
-          const target = document.getElementById('experience');
-          if (target) {
-            if (window.lenis) {
-              window.lenis.scrollTo(target, { offset: -60, duration: 1.2 });
-            } else {
-              target.scrollIntoView({ behavior: 'smooth' });
-            }
-          }
-        }}
-        className="absolute bottom-4 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 text-slate-500 hover:text-cyan-400 transition-colors z-20 cursor-pointer"
-      >
-        <span className="text-[10px] font-mono uppercase tracking-widest">Scroll</span>
-        <div className="w-5 h-9 rounded-full border border-slate-700 flex items-start justify-center p-1">
-          <div className="w-1.5 h-2 bg-cyan-400 rounded-full animate-bounce mt-1" />
-        </div>
-      </a>
     </section>
   );
 }

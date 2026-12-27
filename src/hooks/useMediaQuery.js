@@ -1,22 +1,25 @@
-import { useState, useEffect } from 'react';
+import { useSyncExternalStore } from 'react';
 
 export function useMediaQuery(query) {
-  const [matches, setMatches] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
+  const subscribe = (callback) => {
+    if (typeof window === 'undefined') return () => {};
     const media = window.matchMedia(query);
-    if (media.matches !== matches) {
-      setMatches(media.matches);
-    }
-    const listener = () => setMatches(media.matches);
-    media.addEventListener('change', listener);
-    return () => media.removeEventListener('change', listener);
-  }, [matches, query]);
+    media.addEventListener('change', callback);
+    return () => media.removeEventListener('change', callback);
+  };
 
-  return matches;
+  const getSnapshot = () => {
+    if (typeof window === 'undefined') return false;
+    return window.matchMedia(query).matches;
+  };
+
+  return useSyncExternalStore(subscribe, getSnapshot, () => false);
 }
 
 export function useReducedMotion() {
   return useMediaQuery('(prefers-reduced-motion: reduce)');
+}
+
+export function useCanHover() {
+  return useMediaQuery('(hover: hover) and (pointer: fine)');
 }

@@ -1,76 +1,65 @@
+import { Mail } from 'lucide-react';
 import { personalData } from '../data/portfolioData';
-import { ArrowUp, Mail, Heart } from 'lucide-react';
 import { GithubIcon, LinkedinIcon } from './SocialIcons';
 
-export function Footer() {
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+const CURRENT_YEAR = new Date().getFullYear();
 
+export function Footer() {
   return (
-    <footer className="border-t border-white/10 bg-[#04060d] py-12 relative z-20">
+    <footer className="relative z-10 border-t border-white/10 bg-[#060911]/90 backdrop-blur-md py-10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-          
-          {/* Logo & Identity */}
+          {/* Brand */}
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-cyan-500 to-purple-600 p-[1px]">
-              <div className="w-full h-full bg-[#080d1e] rounded-[7px] flex items-center justify-center font-mono text-cyan-400 font-bold text-xs">
-                AK
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-500 via-violet-500 to-cyan-400 p-[1px]">
+              <div className="w-full h-full rounded-[7px] bg-[#080B14] flex items-center justify-center font-mono text-[11px] font-bold">
+                <span className="text-cyan-400">A</span>
+                <span className="text-violet-400">K</span>
               </div>
             </div>
             <div>
-              <span className="font-mono font-bold text-white text-sm tracking-wider">
+              <div className="font-mono text-sm font-bold tracking-wider text-white">
                 ASHU<span className="text-cyan-400">.DEV</span>
-              </span>
-              <p className="text-xs text-slate-500 font-mono">
-                AI Educator & Technology Developer
-              </p>
+              </div>
+              <div className="text-[11px] font-mono text-slate-500">
+                AI Educator &amp; Full Stack Developer
+              </div>
             </div>
           </div>
 
-          {/* Center Copyright & Bio note */}
-          <div className="text-center text-xs text-slate-400 font-mono">
-            Designed By Ashu &copy; {new Date().getFullYear()} {personalData.name}.
-          </div>
+          {/* Copyright */}
+          <p className="text-xs font-mono text-slate-400 text-center">
+            &copy; {CURRENT_YEAR} {personalData.name}. All rights reserved.
+          </p>
 
-          {/* Socials & Back to Top */}
-          <div className="flex items-center gap-4">
+          {/* Verified Socials */}
+          <div className="flex items-center gap-2.5">
             <a
-              href="https://www.linkedin.com/in/jordanashu"
+              href={personalData.links.linkedin}
               target="_blank"
               rel="noreferrer"
-              className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors"
               aria-label="LinkedIn Profile"
+              className="p-2 rounded-lg border border-white/8 bg-white/[0.03] text-slate-400 hover:text-cyan-300 hover:border-cyan-400/35 transition-colors"
             >
               <LinkedinIcon className="w-4 h-4" />
             </a>
             <a
-              href="https://github.com/jordanashu"
+              href={personalData.links.github}
               target="_blank"
               rel="noreferrer"
-              className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors"
               aria-label="GitHub Profile"
+              className="p-2 rounded-lg border border-white/8 bg-white/[0.03] text-slate-400 hover:text-violet-300 hover:border-violet-400/35 transition-colors"
             >
               <GithubIcon className="w-4 h-4" />
             </a>
             <a
-              href={`mailto:${personalData.email}`}
-              className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors"
+              href={personalData.links.email}
               aria-label="Send Email"
+              className="p-2 rounded-lg border border-white/8 bg-white/[0.03] text-slate-400 hover:text-blue-300 hover:border-blue-400/35 transition-colors"
             >
               <Mail className="w-4 h-4" />
             </a>
-
-            <button
-              onClick={scrollToTop}
-              className="p-2 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/20 transition-colors ml-2 cursor-pointer"
-              title="Return to Top"
-            >
-              <ArrowUp className="w-4 h-4" />
-            </button>
           </div>
-
         </div>
       </div>
     </footer>

@@ -1,162 +1,203 @@
 import { useState, useEffect } from 'react';
-import { Menu, X, Sparkles, Terminal, Download, ArrowUpRight } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import { useLenis } from 'lenis/react';
+import { Menu, X, Sparkles, ArrowUpRight } from 'lucide-react';
+import { MagneticButton } from './ui/magnetic-button';
+import { cn } from '../lib/utils';
+
+const NAV_LINKS = [
+  { id: 'hero', label: 'Home' },
+  { id: 'about', label: 'About' },
+  { id: 'experience', label: 'Experience' },
+  { id: 'projects', label: 'Projects' },
+  { id: 'skills', label: 'Skills' },
+  { id: 'certifications', label: 'Certifications' },
+  { id: 'contact', label: 'Contact' },
+];
 
 export function Navbar({ activeSection }) {
   const [isScrolled, setIsScrolled] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const lenis = useLenis();
 
   useEffect(() => {
-    const handleScroll = () => {
-      if (window.scrollY > 40) {
-        setIsScrolled(true);
-      } else {
-        setIsScrolled(false);
-      }
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    const onScroll = () => setIsScrolled(window.scrollY > 36);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const navLinks = [
-    { name: 'Intro', href: '#hero' },
-    { name: 'Experience', href: '#experience' },
-    { name: 'Projects', href: '#projects' },
-    { name: 'Skills', href: '#skills' },
-    { name: 'Certifications', href: '#certifications' },
-    { name: 'Contact', href: '#contact' },
-  ];
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
-  const handleScrollTo = (e, href) => {
+  const handleNavigate = (e, id) => {
     e.preventDefault();
-    setMobileMenuOpen(false);
+    setMobileOpen(false);
 
-    if (href === '#hero') {
-      if (window.lenis) {
-        window.lenis.scrollTo(0, { duration: 1.2 });
+    if (id === 'hero') {
+      if (lenis) {
+        lenis.scrollTo(0, { duration: 1.05 });
       } else {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
       return;
     }
 
-    const element = document.querySelector(href);
-    if (element) {
-      if (window.lenis) {
-        window.lenis.scrollTo(element, { offset: -60, duration: 1.2 });
-      } else {
-        element.scrollIntoView({ behavior: 'smooth' });
-      }
+    const el = document.getElementById(id);
+    if (!el) return;
+
+    if (lenis) {
+      lenis.scrollTo(el, { offset: -76, duration: 1.05 });
+    } else {
+      el.scrollIntoView({ behavior: 'smooth' });
     }
   };
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        isScrolled
-          ? 'py-3 bg-[#05070f]/80 backdrop-blur-md border-b border-white/10 shadow-lg shadow-black/40'
-          : 'py-6 bg-transparent'
-      }`}
+      className={cn(
+        'fixed top-0 left-0 right-0 z-50 transition-all duration-300',
+        isScrolled ? 'py-2.5' : 'py-5'
+      )}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between">
-          {/* Logo */}
+        <div
+          className={cn(
+            'flex items-center justify-between gap-3 rounded-2xl transition-all duration-300 px-3 sm:px-4',
+            isScrolled
+              ? 'glass-nav py-2 shadow-[0_12px_40px_rgba(0,0,0,0.45)]'
+              : 'py-1 border border-transparent'
+          )}
+        >
+          {/* Brand Monogram */}
           <a
             href="#hero"
-            onClick={(e) => handleScrollTo(e, '#hero')}
-            className="flex items-center gap-2 group cursor-pointer"
+            onClick={(e) => handleNavigate(e, 'hero')}
+            className="flex items-center gap-2.5 shrink-0 whitespace-nowrap group"
           >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 via-blue-600 to-purple-600 p-[1.5px] transition-transform duration-300 group-hover:scale-105">
-              <div className="w-full h-full bg-[#070a14] rounded-[10px] flex items-center justify-center">
-                <span className="font-mono text-cyan-400 font-bold text-sm tracking-tighter">
-                  A<span className="text-purple-400">K</span>
-                </span>
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-500 via-violet-500 to-cyan-400 p-[1.5px] transition-transform duration-300 group-hover:scale-105">
+              <div className="w-full h-full rounded-[10px] bg-[#080B14] flex items-center justify-center font-mono font-bold text-xs tracking-tighter">
+                <span className="text-cyan-400">A</span>
+                <span className="text-violet-400">K</span>
               </div>
             </div>
-            <div className="flex flex-col">
-              <span className="font-mono font-bold text-white text-base tracking-wider flex items-center gap-1">
+            <div className="flex flex-col leading-none">
+              <span className="font-mono text-sm font-bold tracking-wider text-white">
                 ASHU<span className="text-cyan-400">.DEV</span>
               </span>
-              <span className="text-[10px] text-gray-400 font-mono tracking-widest uppercase">
-                AI Educator & Dev
+              <span className="mt-0.5 text-[10px] font-mono tracking-widest uppercase text-slate-400 hidden sm:inline">
+                AI Educator &amp; Dev
               </span>
             </div>
           </a>
 
-          {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-1 bg-[#0c1222]/70 px-4 py-1.5 rounded-full border border-white/10 shadow-inner">
-            {navLinks.map((link) => {
-              const isActive = activeSection === link.href.replace('#', '');
+          {/* Desktop Navigation Pill */}
+          <nav
+            aria-label="Primary navigation"
+            className="hidden lg:flex items-center gap-0.5 xl:gap-1 rounded-full border border-white/10 bg-[#0d1323]/75 backdrop-blur-md p-1"
+          >
+            {NAV_LINKS.map((link) => {
+              const isActive = activeSection === link.id;
               return (
                 <a
-                  key={link.name}
-                  href={link.href}
-                  onClick={(e) => handleScrollTo(e, link.href)}
-                  className={`relative px-4 py-1.5 text-xs font-mono uppercase tracking-wider transition-all duration-200 rounded-full ${
-                    isActive
-                      ? 'text-cyan-400 font-semibold bg-cyan-400/10'
-                      : 'text-gray-300 hover:text-white hover:bg-white/5'
-                  }`}
-                >
-                  {link.name}
-                  {isActive && (
-                    <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-4 h-[2px] bg-cyan-400 rounded-full" />
+                  key={link.id}
+                  href={`#${link.id}`}
+                  onClick={(e) => handleNavigate(e, link.id)}
+                  className={cn(
+                    'relative px-2.5 xl:px-3.5 py-1.5 rounded-full text-[11px] xl:text-xs font-mono tracking-wide whitespace-nowrap transition-colors',
+                    isActive ? 'text-white font-semibold' : 'text-slate-400 hover:text-slate-100'
                   )}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="nav-active-pill"
+                      transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+                      className="absolute inset-0 rounded-full bg-gradient-to-r from-blue-500/25 via-cyan-400/20 to-violet-500/25 border border-cyan-400/35"
+                    />
+                  )}
+                  <span className="relative z-10">{link.label}</span>
                 </a>
               );
             })}
           </nav>
 
-          {/* Right Action / Contact CTA */}
-          <div className="hidden md:flex items-center gap-3">
-            <a
-              href="#contact"
-              onClick={(e) => handleScrollTo(e, '#contact')}
-              className="inline-flex items-center gap-2 text-xs font-mono uppercase px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500/20 to-purple-500/20 border border-cyan-500/40 text-cyan-300 hover:text-white hover:border-cyan-400 transition-all duration-300 hover:shadow-[0_0_20px_rgba(0,240,255,0.3)]"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-cyan-400 animate-pulse" />
-              <span>Let's Connect</span>
-            </a>
+          {/* Desktop CTA */}
+          <div className="hidden lg:flex items-center shrink-0">
+            <MagneticButton strength={0.18}>
+              <a
+                href="#contact"
+                onClick={(e) => handleNavigate(e, 'contact')}
+                className="btn-sheen inline-flex items-center gap-2 whitespace-nowrap rounded-xl border border-cyan-400/40 bg-gradient-to-r from-blue-500/20 via-cyan-400/15 to-violet-500/20 px-3.5 xl:px-4 py-2 text-xs font-mono font-medium text-cyan-200 hover:text-white hover:border-cyan-300/70 transition-colors"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
+                <span>Let&apos;s Connect</span>
+              </a>
+            </MagneticButton>
           </div>
 
-          {/* Mobile Menu Button */}
+          {/* Mobile/Tablet Menu Trigger */}
           <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 rounded-lg bg-white/5 border border-white/10 text-gray-300 hover:text-white hover:bg-white/10 transition-colors"
-            aria-label="Toggle navigation menu"
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileOpen}
+            className="lg:hidden p-2 rounded-xl border border-white/10 bg-white/[0.04] text-slate-200 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
           >
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
       </div>
 
-      {/* Mobile Drawer */}
-      {mobileMenuOpen && (
-        <div className="md:hidden px-4 pt-4 pb-6 bg-[#070b16]/95 backdrop-blur-xl border-b border-white/10 animate-in slide-in-from-top duration-300">
-          <div className="flex flex-col gap-2">
-            {navLinks.map((link) => (
-              <a
-                key={link.name}
-                href={link.href}
-                onClick={(e) => handleScrollTo(e, link.href)}
-                className="px-4 py-3 rounded-lg text-sm font-mono uppercase text-gray-200 hover:text-cyan-400 hover:bg-white/5 transition-colors flex items-center justify-between"
-              >
-                <span>{link.name}</span>
-                <ArrowUpRight className="w-4 h-4 opacity-50" />
-              </a>
-            ))}
-            <div className="pt-3 border-t border-white/10 mt-2">
+      {/* Animated Mobile/Tablet Drawer */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.nav
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            aria-label="Mobile navigation"
+            className="lg:hidden mx-4 mt-2 rounded-2xl glass-drawer p-3 shadow-[0_24px_60px_rgba(0,0,0,0.85)]"
+          >
+            <div className="flex flex-col gap-1">
+              {NAV_LINKS.map((link) => {
+                const isActive = activeSection === link.id;
+                return (
+                  <a
+                    key={link.id}
+                    href={`#${link.id}`}
+                    onClick={(e) => handleNavigate(e, link.id)}
+                    className={cn(
+                      'flex items-center justify-between px-4 py-3 rounded-xl text-sm font-mono transition-colors',
+                      isActive
+                        ? 'bg-cyan-400/12 text-cyan-200 border border-cyan-400/25'
+                        : 'text-slate-300 hover:text-white hover:bg-white/5'
+                    )}
+                  >
+                    <span>{link.label}</span>
+                    <ArrowUpRight className="w-4 h-4 opacity-50" />
+                  </a>
+                );
+              })}
+            </div>
+            <div className="mt-3 pt-3 border-t border-white/10">
               <a
                 href="#contact"
-                onClick={(e) => handleScrollTo(e, '#contact')}
-                className="w-full flex items-center justify-center gap-2 py-3 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-black font-semibold text-sm"
+                onClick={(e) => handleNavigate(e, 'contact')}
+                className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-gradient-to-r from-cyan-400 via-blue-500 to-violet-500 text-slate-950 font-semibold text-sm"
               >
-                <Sparkles className="w-4 h-4 text-black" />
-                <span>Let's Connect</span>
+                <Sparkles className="w-4 h-4" />
+                <span>Let&apos;s Connect</span>
               </a>
             </div>
-          </div>
-        </div>
-      )}
+          </motion.nav>
+        )}
+      </AnimatePresence>
     </header>
   );
 }
